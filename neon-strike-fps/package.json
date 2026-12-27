@@ -1,0 +1,19 @@
+{
+  "name": "neon-strike-io",
+  "version": "1.0.0",
+  "description": "Fast-paced 3D Low-Poly/Neon FPS .io browser game inspired by Veck.io",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "keywords": ["fps", "threejs", "socketio", "webgl", "multiplayer", "io-game"],
+  "author": "nmihandnah-Anh_17122012",
+  "license": "MIT"
+}

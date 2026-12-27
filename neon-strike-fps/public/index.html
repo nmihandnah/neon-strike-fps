@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON-STRIKE.IO | 3D FPS</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js & Post-processing -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Màn hình Lobby -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <h1 class="neon-title">NEON-STRIKE<span>.IO</span></h1>
+      <p class="subtitle">FAST-PACED 3D LOW-POLY FPS</p>
+
+      <div id="auth-section">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="guest">Chơi nhanh (Guest)</button>
+          <button class="tab-btn" data-tab="login">Đăng nhập</button>
+          <button class="tab-btn" data-tab="register">Đăng ký</button>
+        </div>
+
+        <input id="input-username" type="text" placeholder="Tên người chơi (Username)..." maxlength="26" />
+        <input id="input-password" type="password" placeholder="Mật khẩu..." class="hidden" />
+        <div id="auth-msg" class="msg-error"></div>
+      </div>
+
+      <div id="user-badge" class="hidden">
+        <span id="badge-name"></span>
+        <span id="badge-stats"></span>
+        <button id="btn-logout" class="btn-small">Đăng xuất</button>
+      </div>
+
+      <div class="grid-2">
+        <select id="select-mode">
+          <option value="ffa">Free For All (FFA)</option>
+          <option value="tdm">Team Deathmatch</option>
+          <option value="gungame">Gun Game</option>
+        </select>
+        <select id="select-map">
+          <option value="cyber_arena">Cyber Arena</option>
+          <option value="neon_towers">Neon Towers</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <input id="input-room" type="text" placeholder="Mã phòng riêng (Để trống = Public)" />
+        <select id="select-weapon">
+          <option value="ar">VORTEX AR</option>
+          <option value="sniper">NEON RAILGUN</option>
+          <option value="shotgun">PULSE SHOTGUN</option>
+          <option value="smg">VECTOR SMG</option>
+          <option value="pistol">APEX PISTOL</option>
+          <option value="katana">CYBER KATANA</option>
+          <option value="burst">NOVA BURST</option>
+          <option value="lmg">TITAN LMG</option>
+        </select>
+      </div>
+
+      <button id="btn-play" class="btn-neon">VÀO TRẬN CHIẾN</button>
+      <div class="controls-hint">
+        <b>WASD</b> Di chuyển · <b>SPACE</b> Nhảy · <b>SHIFT/C</b> Trượt · <b>LMB</b> Bắn · <b>RMB/E</b> Ngắm · <b>R</b> Nạp đạn · <b>P/ESC</b> Cài đặt · <b>F10</b> Admin
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Trong Trận -->
+  <div id="hud" class="hidden">
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker"></div>
+
+    <div id="broadcast-banner" class="hidden"></div>
+
+    <div class="hud-top-left">
+      <div id="leaderboard">
+        <div class="lb-title">LEADERBOARD</div>
+        <div id="lb-list"></div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="kill-feed"></div>
+      <button id="btn-open-admin" class="btn-admin-hud hidden">ADMIN PANEL [F10]</button>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="hp-bar-wrap">
+        <div id="hp-fill"></div>
+        <span id="hp-text">100 HP</span>
+      </div>
+      <div id="active-powers"></div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div id="weapon-name">VORTEX AR</div>
+      <div id="ammo-display"><span id="ammo-cur">30</span> / <span id="ammo-max">30</span></div>
+    </div>
+
+    <!-- Chat nhanh -->
+    <div id="chat-container">
+      <div id="chat-messages"></div>
+      <input id="chat-input" type="text" placeholder="Nhấn Enter để chat..." class="hidden" maxlength="160" />
+    </div>
+  </div>
+
+  <!-- Menu Cài đặt (P / Esc) -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-box">
+      <h2>CÀI ĐẶT (SETTINGS)</h2>
+      <label>Độ nhạy chuột: <span id="val-sens">2.0</span>
+        <input id="set-sens" type="range" min="0.5" max="6" step="0.1" value="2.0" />
+      </label>
+      <label>FOV (Góc nhìn): <span id="val-fov">75</span>
+        <input id="set-fov" type="range" min="60" max="110" step="1" value="75" />
+      </label>
+      <label>Âm lượng: <span id="val-vol">0.6</span>
+        <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.6" />
+      </label>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-neon">TIẾP TỤC</button>
+        <button id="btn-leave" class="btn-danger">RỜI PHÒNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Super Admin Dashboard (F10) -->
+  <div id="admin-modal" class="modal hidden">
+    <div class="modal-box admin-box">
+      <div class="admin-header">
+        <h2>⚡ SUPER ADMIN DASHBOARD</h2>
+        <button id="btn-close-admin" class="btn-small">ĐÓNG [F10]</button>
+      </div>
+      <div class="admin-grid">
+        <div class="admin-panel">
+          <h3>1. Vật lý & Trận đấu</h3>
+          <label>Tốc độ chạy: <input id="adm-speed" type="number" value="12.5" step="0.5" /></label>
+          <label>Lực nhảy: <input id="adm-jump" type="number" value="10.5" step="0.5" /></label>
+          <label>Trọng lực: <input id="adm-grav" type="number" value="26" step="1" /></label>
+          <label>Mạng thắng: <input id="adm-win" type="number" value="25" /></label>
+          <button id="btn-adm-physics" class="btn-neon btn-sm">Áp dụng vật lý</button>
+        </div>
+
+        <div class="admin-panel">
+          <h3>2. Quyền năng cá nhân</h3>
+          <button class="btn-power" data-power="godMode">🛡️ Bất tử (God Mode)</button>
+          <button class="btn-power" data-power="infiniteAmmo">♾️ Vô hạn đạn</button>
+          <button class="btn-power" data-power="flyMode">🕊️ Bay (Fly / No-clip)</button>
+          <button class="btn-power" data-power="invisible">👻 Tàng hình</button>
+          <button id="btn-adm-coins" class="btn-neon btn-sm">+10,000 Coins & +10 Level</button>
+        </div>
+
+        <div class="admin-panel">
+          <h3>3. Chỉnh Vũ Khí</h3>
+          <select id="adm-wep-select">
+            <option value="ar">VORTEX AR</option>
+            <option value="sniper">NEON RAILGUN</option>
+            <option value="shotgun">PULSE SHOTGUN</option>
+            <option value="smg">VECTOR SMG</option>
+            <option value="pistol">APEX PISTOL</option>
+            <option value="katana">CYBER KATANA</option>
+            <option value="burst">NOVA BURST</option>
+            <option value="lmg">TITAN LMG</option>
+          </select>
+          <label>Sát thương: <input id="adm-wep-dmg" type="number" value="24" /></label>
+          <label>Tốc độ bắn (ms): <input id="adm-wep-rate" type="number" value="110" /></label>
+          <label>Băng đạn: <input id="adm-wep-mag" type="number" value="30" /></label>
+          <div class="grid-2">
+            <button id="btn-adm-wep-self" class="btn-small">Riêng tôi</button>
+            <button id="btn-adm-wep-all" class="btn-neon btn-sm">Toàn Server</button>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <h3>4. Bot AI & Map & Broadcast</h3>
+          <div class="grid-2">
+            <button id="btn-adm-bot-add" class="btn-small">+1 Bot</button>
+            <button id="btn-adm-bot-clear" class="btn-danger">Xóa hết Bot</button>
+          </div>
+          <select id="adm-bot-diff">
+            <option value="easy">Bot: Dễ</option>
+            <option value="medium" selected>Bot: Trung bình</option>
+            <option value="nightmare">Bot: Ác mộng</option>
+            <option value="dummy">Bot: Đứng yên tập bắn</option>
+          </select>
+          <div class="grid-2">
+            <button class="btn-map" data-map="cyber_arena">Cyber Arena</button>
+            <button class="btn-map" data-map="neon_towers">Neon Towers</button>
+          </div>
+          <input id="adm-broadcast-input" type="text" placeholder="Nội dung thông báo..." />
+          <button id="btn-adm-broadcast" class="btn-neon btn-sm">Gửi thông báo</button>
+        </div>
+      </div>
+
+      <div class="admin-players">
+        <h3>5. Người chơi Online</h3>
+        <div id="adm-player-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
